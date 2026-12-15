@@ -165,11 +165,23 @@ blockquote cite { display: block; margin-top: .5rem; font-size: .88rem; color: v
 .root>li>ul>li>.couple { min-height:76px; }
 /* Con cùng một nhánh xếp dọc dưới cha mẹ. */
 .tree ul ul ul { flex-direction:column; align-self:stretch; padding:20px 0 0 32px; }
-.tree ul ul ul::before { left:50%; width:calc(50% - 12px); transform:translateX(-100%); height:20px; border:0; border-right:2px solid #bc8b40; border-bottom:2px solid #bc8b40; border-radius:0 0 10px 0; }
+.tree ul ul ul::before {
+  box-sizing:border-box; left:12px; width:calc(50% - 11px); height:20px;
+  border:0; border-right:2px solid #ab762c; border-bottom:2px solid #ab762c;
+  border-radius:0 0 10px 0;
+}
 .tree ul ul ul>li { padding:12px 0 0; align-items:flex-start; }
-.tree ul ul ul>li::before { display:block; top:0; left:-20px; right:auto; width:20px; height:100%; border:0; border-left:2px solid #bc8b40; border-radius:0; }
-.tree ul ul ul>li:last-child::before { height:39px; }
-.tree ul ul ul>li::after { display:block; top:39px; left:-20px; width:20px; border:0; border-top:2px solid #bc8b40; border-radius:0; }
+/* Trục dọc đi qua cả phần ghi chú, dừng ngay tại ô cuối. */
+.tree ul ul ul>li:not(:last-child)::before {
+  content:""; position:absolute; left:-20px; top:-2px; bottom:0;
+  border-left:2px solid #ab762c; pointer-events:none;
+}
+.tree ul ul ul>li>.couple::before {
+  content:""; position:absolute; left:-21px; width:20px; top:-15px;
+  bottom:calc(50% - 1px); border-left:2px solid #ab762c;
+  border-bottom:2px solid #ab762c; box-sizing:border-box; pointer-events:none;
+}
+.tree ul ul ul>li:last-child>.couple::before { border-bottom-left-radius:8px; }
 .tree ul ul ul .couple { min-height:54px; width:100%; }
 .tree ul ul ul .person { flex:1; padding:8px 12px; }
 .tree ul ul ul .person:only-child { flex-direction:row; justify-content:space-between; gap:12px; }
