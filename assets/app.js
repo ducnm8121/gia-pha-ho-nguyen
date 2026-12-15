@@ -184,28 +184,88 @@
 
   const viewport = $("#tree-viewport");
   const treeEl = $("#tree");
-  let zoom = 1;
-  function setZoom(z) {
-    zoom = Math.min(1.6, Math.max(0.4, z));
-    treeEl.style.zoom = zoom;
+  const branch = $("#branch");
+  let zoom = 1, x = 0, y = 0, minimum = .25;
+  const limit = (n, low, high) => Math.min(high, Math.max(low, n));
+  function draw() {
+    const bound = (pos, gap) => gap >= 24 ? gap / 2 : limit(pos, gap - 12, 12);
+    x = bound(x, viewport.clientWidth - treeEl.offsetWidth * zoom);
+    y = bound(y, viewport.clientHeight - treeEl.offsetHeight * zoom);
+    treeEl.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
     $("#zoom-level").textContent = Math.round(zoom * 100) + "%";
+    $("#zoom-in").disabled = zoom >= 3;
+    $("#zoom-out").disabled = zoom <= minimum;
   }
-  function fit() {
-    treeEl.style.zoom = 1;
-    const ratio = (viewport.clientWidth - 16) / treeEl.scrollWidth;
-    setZoom(Math.min(1, ratio));
-    centerOn("node-nam");
+  function scaleTo(value, cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2, dx = 0, dy = 0) {
+    const next = limit(value, minimum, 3);
+    x = cx + dx - (cx - x) * next / zoom;
+    y = cy + dy - (cy - y) * next / zoom;
+    zoom = next;
+    draw();
   }
-  function centerOn(nodeId) {
-    const n = document.getElementById(nodeId);
-    if (!n) return;
-    const vr = viewport.getBoundingClientRect();
-    const nr = n.getBoundingClientRect();
-    viewport.scrollLeft += nr.left + nr.width / 2 - (vr.left + vr.width / 2);
+  function frame(id) {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    minimum = Math.min(1, (w - 30) / treeEl.offsetWidth, (h - 30) / treeEl.offsetHeight);
+    branch.value = id;
+    zoom = minimum;
+    x = y = 0;
+    if (id) {
+      const node = document.getElementById("node-" + id);
+      zoom = Math.max(minimum, Math.min(1.2, (w - 24) / node.parentElement.offsetWidth));
+      const box = node.getBoundingClientRect(), root = treeEl.getBoundingClientRect();
+      const prev = root.width / treeEl.offsetWidth;
+      x = w / 2 - (box.left + box.width / 2 - root.left) * zoom / prev;
+      y = 20 - (box.top - root.top) * zoom / prev;
+    }
+    draw();
   }
-  $("#zoom-in").addEventListener("click", () => setZoom(zoom + 0.1));
-  $("#zoom-out").addEventListener("click", () => setZoom(zoom - 0.1));
-  $("#zoom-fit").addEventListener("click", fit);
+  branch.onchange = () => frame(branch.value);
+  $("#zoom-in").onclick = () => scaleTo(zoom * 1.3);
+  $("#zoom-out").onclick = () => scaleTo(zoom / 1.3);
+  $("#zoom-fit").onclick = () => frame("");
+  const pointers = new Map();
+  let moved = false, start;
+  function gesture() {
+    const [a,b = a] = pointers.values();
+    return {x:(a.x+b.x)/2, y:(a.y+b.y)/2, distance:Math.max(1, Math.hypot(b.x-a.x,b.y-a.y))};
+  }
+  viewport.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || pointers.size >= 2) return;
+    const point = {x:e.clientX, y:e.clientY};
+    if (!pointers.size) { moved = false; start = point; }
+    else moved = true;
+    pointers.set(e.pointerId, point);
+    e.target.setPointerCapture(e.pointerId);
+  });
+  viewport.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    if (!moved && Math.hypot(e.clientX-start.x,e.clientY-start.y) < 5) return;
+    moved = true;
+    const before = gesture(), rect = viewport.getBoundingClientRect();
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    const after = gesture();
+    scaleTo(zoom * after.distance / before.distance, before.x-rect.left, before.y-rect.top,
+      after.x-before.x, after.y-before.y);
+  });
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) {
+    viewport.addEventListener(type, e => pointers.delete(e.pointerId));
+  }
+  viewport.addEventListener("click", e => {
+    if (moved && e.detail) e.stopPropagation();
+  }, true);
+  viewport.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    scaleTo(zoom * Math.exp(-e.deltaY * .01), e.clientX-rect.left, e.clientY-rect.top);
+  }, {passive:false});
+  viewport.addEventListener("focusin", e => {
+    if (!e.target.matches(":focus-visible")) return;
+    const a = e.target.getBoundingClientRect(), b = viewport.getBoundingClientRect();
+    x += b.left + b.width/2 - a.left - a.width/2;
+    y += b.top + b.height/2 - a.top - a.height/2;
+    draw();
+  });
 
   /* ---------- Ngày giỗ ---------- */
 
@@ -219,15 +279,7 @@
   renderTree();
   renderDeathDays();
   $("#updated").textContent = SITE.updated;
-  requestAnimationFrame(() => {
-    if (viewport.clientWidth < treeEl.scrollWidth) {
-      // Màn hình hẹp: thu vừa khung nhưng không nhỏ hơn 60%, rồi canh giữa ông Năm.
-      treeEl.style.zoom = 1;
-      const ratio = (viewport.clientWidth - 16) / treeEl.scrollWidth;
-      setZoom(Math.max(0.6, Math.min(1, ratio)));
-    } else {
-      setZoom(1);
-    }
-    centerOn("node-nam");
-  });
+  frame(viewport.clientWidth < 760 ? "nam" : "");
+  new ResizeObserver(() => frame(branch.value)).observe(viewport);
+  document.fonts.ready.then(() => frame(branch.value));
 })();

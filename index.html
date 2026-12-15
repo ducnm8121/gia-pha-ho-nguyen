@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=2">
 </head>
 <body>
 
@@ -41,22 +41,25 @@
   <section id="so-do" class="block">
     <div class="block-head">
       <h2>Sơ đồ dòng họ</h2>
-      <p>Bấm vào từng người để xem chi tiết. Sơ đồ chỉ gồm những thông tin đã được xác nhận; các ô để trống là chưa có tư liệu.</p>
+      <p>Chạm vào tên để xem tiểu sử. Kéo để di chuyển, chụm hoặc mở hai ngón tay để thu phóng.</p>
     </div>
-
-    <div class="tree-toolbar" role="toolbar" aria-label="Điều chỉnh sơ đồ">
+    <div class="tree-panel">
+    <div class="tree-toolbar" role="group" aria-label="Điều chỉnh sơ đồ">
+      <select id="branch" aria-label="Đến nhánh gia đình">
+        <option value="">Toàn dòng họ</option>
+        <option value="nhuong">Ông Nhượng</option>
+        <option value="nhuong-ba">Ông Nhường</option>
+        <option value="nam">Ông Năm</option>
+      </select>
       <button type="button" id="zoom-out" aria-label="Thu nhỏ">−</button>
       <span id="zoom-level" aria-live="polite">100%</span>
       <button type="button" id="zoom-in" aria-label="Phóng to">+</button>
       <button type="button" id="zoom-fit">Vừa khung</button>
-      <span class="legend">
-        <span class="lg g-nam">Nam</span>
-        <span class="lg g-nu">Nữ</span>
-      </span>
     </div>
-
-    <div class="tree-viewport" id="tree-viewport">
+    <div class="tree-viewport" id="tree-viewport" role="region" aria-label="Cây gia phả">
       <div class="tree" id="tree"></div>
+    </div>
+    <div class="tree-foot"><span class="lg g-nam">Nam</span><span class="lg g-nu">Nữ</span><span>♡ Vợ chồng</span></div>
     </div>
   </section>
 
@@ -171,6 +174,6 @@
 </dialog>
 
 <script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=2"></script>
 </body>
 </html>
