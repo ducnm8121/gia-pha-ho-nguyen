@@ -152,6 +152,16 @@ const PEOPLE = {
     summary: "Con trai ông Năm, bà Nhật.",
     details: ["Sinh năm 1957.", "Đã lập gia đình."],
     sources: "Hồi ký, tr. 33; gia đình xác nhận 15/12/2026",
+    children: ["van-khanh"],
+  },
+
+  "van-khanh": {
+    name: "Nguyễn Hoàng Vân Khánh",
+    gender: "",
+    born: "",
+    died: "",
+    summary: "Con của ông Nguyễn Phi Hùng, cháu nội của ông Nguyễn Trường Năm và bà Trần Thị Nhật.",
+    sources: "Gia đình xác nhận ngày 15/12/2026",
     children: [],
   },
 
