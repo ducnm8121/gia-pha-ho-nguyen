@@ -59,7 +59,22 @@
     return main.gender === "nu" ? "Chồng" : "Vợ";
   }
 
+  const houses = PEOPLE.nam.children.filter(id => id !== "hai-thanh");
+  function houseButton(id) {
+    const p = PEOPLE[id];
+    const icon = el("span", { class: "house-icon", "aria-hidden": "true" });
+    icon.innerHTML = '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/></svg>';
+    return el("li", {}, el("button", {
+      type:"button", id:"node-" + id, class:"couple house g-" + p.gender,
+      "aria-haspopup":"dialog", onclick:() => openHouse(id)
+    }, icon, el("span", {class:"house-copy"},
+      el("small", {}, p.gender === "nu" ? "Gia đình bà" : "Gia đình ông"),
+      el("strong", {}, p.name)),
+      el("span", {class:"house-more", "aria-hidden":"true"}, "›")));
+  }
+
   function renderNode(id) {
+    if (houses.includes(id)) return houseButton(id);
     const p = PEOPLE[id];
     const couple = el("div", { class: "couple" + (p.featured ? " featured-couple" : ""), id: `node-${id}` });
     couple.append(personCard(p, { onclick: () => openPerson(id) }));
@@ -94,6 +109,37 @@
 
   const dialog = $("#person-dialog");
   const body = $("#dialog-body");
+  let currentHouse = null;
+
+  function openHouse(id) {
+    currentHouse = id;
+    const p = PEOPLE[id];
+    function member(person, role, action) {
+      return el("button", {type:"button", class:"member", onclick:action},
+        el("small", {}, role), el("strong", {}, person.name),
+        years(person) ? el("span", {}, years(person)) : null);
+    }
+    const adults = el("div", {class:"adults"},
+      member(p, p.gender === "nu" ? "Con gái ông Năm" : "Con trai ông Năm", () => openPerson(id)));
+    for (const s of p.spouses || []) {
+      adults.append(member(s.id ? PEOPLE[s.id] : s, spouseLabel(p),
+        () => s.id ? openPerson(s.id) : openSpouse(s, id)));
+    }
+    const children = p.children.map(key => {
+      const child = PEOPLE[key];
+      return member(child, child.gender === "nu" ? "Con gái" : child.gender === "nam" ? "Con trai" : "Con", () => openPerson(key));
+    });
+    const notes = [...(p.details || []), p.childrenNote].filter(Boolean);
+    show([
+      el("p", {class:"d-eyebrow"}, "Ông Năm và bà Nhật"),
+      el("h3", {id:"dialog-title"}, "Gia đình " + (p.gender === "nu" ? "bà " : "ông ") + p.name),
+      el("div", {class:"house-map"}, adults, children.length ? el("div", {class:"offspring"}, children) : null),
+      ...notes.map(note => el("p", {class:"house-note"}, note)),
+      !children.length ? el("p", {class:"house-note muted"}, "Chưa có thông tin về các con trong gia phả.") : null,
+      el("p", {class:"house-help"}, "Chạm vào tên để xem hồ sơ."),
+      el("button", {type:"button", class:"house-return", onclick:()=>dialog.close()}, "Về sơ đồ dòng họ")
+    ], true);
+  }
 
   function linkTo(id, text) {
     return el("button", { type: "button", class: "link", onclick: () => openPerson(id) }, text || PEOPLE[id].name);
@@ -168,14 +214,19 @@
     ]);
   }
 
-  function show(parts) {
+  function show(parts, isHouse = false) {
     body.innerHTML = "";
+    if (currentHouse && !isHouse) {
+      body.append(el("button", {type:"button", class:"link back-house", onclick:()=>openHouse(currentHouse)},
+        "‹ Về gia đình " + PEOPLE[currentHouse].name));
+    }
     parts.filter(Boolean).forEach((x) => body.append(x));
     if (!dialog.open) dialog.showModal();
     body.scrollTop = 0;
   }
 
   $("#dialog-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => { currentHouse = null; });
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
   });
