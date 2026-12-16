@@ -16,6 +16,8 @@ const SITE = {
   // formUrl: đường dẫn .../viewform ; formNameEntry: mã ô "Thông tin về ai", dạng "entry.123456789".
   formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScSlfQ3PtGQBgLtaRJtf_P4m0f4IZ_qRam3AUAYhWFv2xK_NQ/viewform",
   formNameEntry: "entry.1574461525",
+  // Ứng dụng web Apps Script trả về những thông tin con cháu góp đã được duyệt. Để trống thì không tải.
+  gopUrl: "https://script.google.com/macros/s/AKfycbyPcs-dnW1NJhZIgGKledlIMHsfxzLxRX79B3ScOMrvm3DNSsYs4-iStdEp6vPt9-TC/exec",
 };
 
 const PEOPLE = {

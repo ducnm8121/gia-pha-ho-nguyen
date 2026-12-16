@@ -137,6 +137,7 @@
       ...notes.map(note => el("p", {class:"house-note"}, note)),
       !children.length ? el("p", {class:"house-note muted"}, "Chưa có thông tin về các con trong gia phả.") : null,
       el("p", {class:"house-help"}, "Chạm vào tên để xem hồ sơ."),
+      gopVe(p.name),
       formButton("Gia đình " + p.name, "Bổ sung thông tin gia đình này"),
       el("button", {type:"button", class:"house-return", onclick:()=>dialog.close()}, "Về sơ đồ dòng họ")
     ], true);
@@ -152,6 +153,31 @@
   function formButton(name, text) {
     const href = formUrl(name);
     return href ? el("a", { class: "btn-form", href, target: "_blank", rel: "noopener" }, text) : null;
+  }
+
+  /* ---------- Thông tin con cháu góp (đã duyệt) ---------- */
+  let gop = [];
+  const chuan = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/^gia đình\s+/, "").replace(/\s+/g, " ").trim();
+  const NHAN = [["sinh", "Sinh"], ["mat", "Mất"], ["gioiTinh", "Giới tính"], ["chaMe", "Cha mẹ"],
+    ["voChong", "Vợ / chồng"], ["cacCon", "Các con"], ["khac", "Thông tin khác"], ["nguon", "Nguồn"]];
+  function gopCard(g, coTen) {
+    return el("div", { class: "gop" },
+      coTen ? el("h5", {}, g.ai || "") : null,
+      el("dl", {}, NHAN.filter(([k]) => g[k]).flatMap(([k, t]) => [el("dt", {}, t), el("dd", {}, g[k])])),
+      el("p", { class: "gop-by" }, ["Góp bởi", g.nguoiDien, g.quanHe ? `(${g.quanHe})` : "", g.ngay ? `· ${g.ngay}` : ""].filter(Boolean).join(" ")));
+  }
+  function gopVe(name) {
+    const ds = gop.filter((g) => chuan(g.ai) === chuan(name));
+    return ds.length ? section("Con cháu bổ sung", ds.map((g) => gopCard(g, false))) : null;
+  }
+  function taiGop() {
+    if (!SITE.gopUrl) return;
+    fetch(SITE.gopUrl).then((r) => r.json()).then((d) => {
+      gop = (d && d.gop) || [];
+      if (!gop.length) return;
+      $("#gop-items").replaceChildren(...gop.slice().reverse().map((g) => gopCard(g, true)));
+      $("#gop-list").hidden = false;
+    }).catch(() => {});
   }
 
   function linkTo(id, text) {
@@ -209,6 +235,7 @@
     if (rel.length) parts.push(section("Gia đình", rel));
 
     if (p.sources) parts.push(el("p", { class: "d-source" }, "Nguồn: ", p.sources));
+    parts.push(gopVe(p.name));
     parts.push(formButton(p.name, "Báo sửa, bổ sung thông tin về " + (p.unknownName ? "người này" : p.name)));
 
     show(parts);
@@ -225,6 +252,7 @@
       s.note ? el("p", { class: "d-summary" }, s.note) : null,
       section("Gia đình", el("p", {}, el("strong", {}, `${label}: `), linkTo(mainId))),
       main.sources ? el("p", { class: "d-source" }, "Nguồn: ", main.sources) : null,
+      gopVe(s.name),
       formButton(s.name, "Báo sửa, bổ sung thông tin về " + s.name),
     ]);
   }
@@ -345,6 +373,7 @@
   renderTree();
   renderDeathDays();
   $("#updated").textContent = SITE.updated;
+  taiGop();
   if (SITE.formUrl) {
     $("#form-link").href = formUrl("");
     $("#form-cta").hidden = false;
