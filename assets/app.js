@@ -6,10 +6,13 @@
   // Quan hệ ngược: con -> cha/mẹ, vợ/chồng có hồ sơ riêng -> người chính.
   const parentOf = {};
   const partnerOf = {};
-  Object.entries(PEOPLE).forEach(([id, p]) => {
-    (p.children || []).forEach((c) => (parentOf[c] = id));
-    (p.spouses || []).forEach((s) => s.id && (partnerOf[s.id] = id));
-  });
+  function tinhQuanHe() {
+    Object.entries(PEOPLE).forEach(([id, p]) => {
+      (p.children || []).forEach((c) => (parentOf[c] = id));
+      (p.spouses || []).forEach((s) => s.id && (partnerOf[s.id] = id));
+    });
+  }
+  tinhQuanHe();
 
   function years(p) {
     if (p.born && p.died) return `${p.born} – ${p.died}`;
@@ -59,7 +62,7 @@
     return main.gender === "nu" ? "Chồng" : "Vợ";
   }
 
-  const houses = PEOPLE.nam.children.filter(id => id !== "hai-thanh");
+  const isHouse = (id) => id !== "hai-thanh" && PEOPLE.nam.children.includes(id);
   function houseButton(id) {
     const p = PEOPLE[id];
     const icon = el("span", { class: "house-icon", "aria-hidden": "true" });
@@ -74,7 +77,7 @@
   }
 
   function renderNode(id) {
-    if (houses.includes(id)) return houseButton(id);
+    if (isHouse(id)) return houseButton(id);
     const p = PEOPLE[id];
     const couple = el("div", { class: "couple" + (p.featured ? " featured-couple" : ""), id: `node-${id}` });
     couple.append(personCard(p, { onclick: () => openPerson(id) }));
@@ -158,7 +161,7 @@
   /* ---------- Thông tin con cháu góp (đã duyệt) ---------- */
   let gop = [];
   const chuan = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/^gia đình\s+/, "").replace(/\s+/g, " ").trim();
-  const NHAN = [["sinh", "Sinh"], ["mat", "Mất"], ["gioiTinh", "Giới tính"], ["chaMe", "Cha mẹ"],
+  const NHAN = [["conCua", "Là con của"], ["sinh", "Sinh"], ["mat", "Mất"], ["gioiTinh", "Giới tính"], ["chaMe", "Cha mẹ"],
     ["voChong", "Vợ / chồng"], ["cacCon", "Các con"], ["khac", "Thông tin khác"], ["nguon", "Nguồn"]];
   function gopCard(g, coTen) {
     return el("div", { class: "gop" },
@@ -177,7 +180,65 @@
       if (!gop.length) return;
       $("#gop-items").replaceChildren(...gop.slice().reverse().map((g) => gopCard(g, true)));
       $("#gop-list").hidden = false;
+      apDungGop();
+      tinhQuanHe();
+      renderTree();
+      frame(branch.value);
     }).catch(() => {});
+  }
+
+  // Tìm người trong gia phả theo tên. Tên của vợ/chồng thì trả về người chính (người đứng trên cây).
+  function timNguoi(name) {
+    const t = chuan(name);
+    if (!t) return null;
+    for (const [id, p] of Object.entries(PEOPLE)) {
+      if (chuan(p.name) === t) return partnerOf[id] || id;
+    }
+    for (const [id, p] of Object.entries(PEOPLE)) {
+      if ((p.spouses || []).some((s) => chuan(s.name) === t)) return id;
+    }
+    return null;
+  }
+
+  // Áp những mục đã duyệt vào cây: thêm người mới dưới cha/mẹ đã chọn; chỉ điền vào ô còn trống, không ghi đè.
+  function apDungGop() {
+    const gioi = (g) => (g.gioiTinh === "Nam" ? "nam" : g.gioiTinh === "Nữ" ? "nu" : "");
+    const nguon = (g) => ["Con cháu góp:", g.nguoiDien, g.quanHe ? `(${g.quanHe})` : "", g.ngay].filter(Boolean).join(" ");
+    const voChong = (g) => {
+      const [ten, ...con] = String(g.voChong).split(/[,;\n]/);
+      return { name: ten.trim(), note: con.join(",").trim() };
+    };
+    let so = 0;
+    gop.forEach((g) => {
+      if (!g.ai || chuan(g.ai) === "" || /^gia đình\s/i.test(String(g.ai).trim())) return;
+      if (g.loai === "Thêm người mới" && g.conCua) {
+        const cha = timNguoi(g.conCua);
+        if (!cha) return;
+        const daCo = (PEOPLE[cha].children || []).find((c) => chuan(PEOPLE[c].name) === chuan(g.ai));
+        if (daCo) return;
+        const id = "gop-" + ++so;
+        PEOPLE[id] = {
+          name: String(g.ai).trim(), gender: gioi(g), born: g.sinh || "", died: g.mat || "",
+          label: "Con cháu góp",
+          details: g.khac ? [g.khac] : [],
+          spouses: g.voChong ? [voChong(g)] : [],
+          childrenNote: g.cacCon || "",
+          sources: nguon(g),
+          children: [],
+        };
+        (PEOPLE[cha].children = PEOPLE[cha].children || []).push(id);
+        return;
+      }
+      if (g.loai === "Sửa chỗ chưa đúng") return;   // sửa thì chỉ hiện ở mục "Con cháu bổ sung"
+      const id = timNguoi(g.ai);
+      if (!id) return;
+      const p = PEOPLE[id];
+      if (!p.born && g.sinh) p.born = g.sinh;
+      if (!p.died && g.mat) p.died = g.mat;
+      if (!p.gender && gioi(g)) p.gender = gioi(g);
+      if (!(p.spouses || []).length && g.voChong) p.spouses = [voChong(g)];
+      if (!(p.children || []).length && !p.childrenNote && g.cacCon) p.childrenNote = g.cacCon;
+    });
   }
 
   function linkTo(id, text) {
