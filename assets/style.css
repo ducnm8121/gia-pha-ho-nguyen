@@ -335,6 +335,7 @@ button.back-house { margin:0 36px 16px 0; font-size:15px; }
 .contribute p { color: var(--muted); }
 .contribute .btn { color: #fff; text-decoration: none; }
 .form-note { font-size: .9rem; }
+.house-new { color: var(--red); font-weight: 700; }
 .gop-list { text-align: left; margin: 1.5rem 0; }
 .gop-list h3 { color: var(--red); text-align: center; }
 .gop { border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin: .7rem 0; background: var(--paper-2); }

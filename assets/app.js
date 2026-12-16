@@ -63,6 +63,10 @@
   }
 
   const isHouse = (id) => id !== "hai-thanh" && PEOPLE.nam.children.includes(id);
+  // Số người con cháu góp (đã duyệt) nằm trong nhà này, kể cả đời sau.
+  function demMoi(id) {
+    return (PEOPLE[id].children || []).reduce((n, c) => n + (c.startsWith("gop-") ? 1 : 0) + demMoi(c), 0);
+  }
   function houseButton(id) {
     const p = PEOPLE[id];
     const icon = el("span", { class: "house-icon", "aria-hidden": "true" });
@@ -72,7 +76,8 @@
       "aria-haspopup":"dialog", onclick:() => openHouse(id)
     }, icon, el("span", {class:"house-copy"},
       el("small", {}, p.gender === "nu" ? "Gia đình bà" : "Gia đình ông"),
-      el("strong", {}, p.name)),
+      el("strong", {}, p.name),
+      demMoi(id) ? el("small", {class:"house-new"}, `+${demMoi(id)} người mới góp`) : null),
       el("span", {class:"house-more", "aria-hidden":"true"}, "›")));
   }
 
@@ -141,21 +146,33 @@
       !children.length ? el("p", {class:"house-note muted"}, "Chưa có thông tin về các con trong gia phả.") : null,
       el("p", {class:"house-help"}, "Chạm vào tên để xem hồ sơ."),
       gopVe(p.name),
+      themConButton(p.name),
       formButton("Gia đình " + p.name, "Bổ sung thông tin gia đình này"),
       el("button", {type:"button", class:"house-return", onclick:()=>dialog.close()}, "Về sơ đồ dòng họ")
     ], true);
   }
 
   // Đường dẫn biểu mẫu góp thông tin, điền sẵn tên người (nếu đã cấu hình trong data.js).
-  function formUrl(name) {
+  function formUrl(name, conCua) {
     if (!SITE.formUrl) return "";
-    return name && SITE.formNameEntry
-      ? `${SITE.formUrl}?usp=pp_url&${SITE.formNameEntry}=${encodeURIComponent(name)}`
+    const q = [];
+    if (name && SITE.formNameEntry) q.push([SITE.formNameEntry, name]);
+    if (conCua && SITE.formConCuaEntry) {
+      q.push([SITE.formConCuaEntry, conCua]);
+      if (SITE.formLoaiEntry) q.push([SITE.formLoaiEntry, "Thêm người mới"]);
+    }
+    return q.length
+      ? `${SITE.formUrl}?usp=pp_url&` + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")
       : SITE.formUrl;
   }
   function formButton(name, text) {
     const href = formUrl(name);
     return href ? el("a", { class: "btn-form", href, target: "_blank", rel: "noopener" }, text) : null;
+  }
+  // Nút "Thêm con của …": biểu mẫu chọn sẵn "Thêm người mới" và cha/mẹ là người này; ô tên để trống cho người góp tự ghi.
+  function themConButton(name) {
+    if (!SITE.formUrl || !SITE.formConCuaEntry) return null;
+    return el("a", { class: "btn-form", href: formUrl("", name), target: "_blank", rel: "noopener" }, "Thêm con của " + name);
   }
 
   /* ---------- Thông tin con cháu góp (đã duyệt) ---------- */
@@ -212,6 +229,7 @@
     gop.forEach((g) => {
       if (!g.ai || chuan(g.ai) === "" || /^gia đình\s/i.test(String(g.ai).trim())) return;
       if (g.loai === "Thêm người mới" && g.conCua) {
+        if (chuan(g.ai) === chuan(g.conCua)) return;   // ghi nhầm tên cha/mẹ vào ô tên người mới
         const cha = timNguoi(g.conCua);
         if (!cha) return;
         const daCo = (PEOPLE[cha].children || []).find((c) => chuan(PEOPLE[c].name) === chuan(g.ai));
@@ -297,6 +315,7 @@
 
     if (p.sources) parts.push(el("p", { class: "d-source" }, "Nguồn: ", p.sources));
     parts.push(gopVe(p.name));
+    if (!p.unknownName) parts.push(themConButton(p.name));
     parts.push(formButton(p.name, "Báo sửa, bổ sung thông tin về " + (p.unknownName ? "người này" : p.name)));
 
     show(parts);
