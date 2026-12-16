@@ -17,7 +17,7 @@ const SITE = {
   formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScSlfQ3PtGQBgLtaRJtf_P4m0f4IZ_qRam3AUAYhWFv2xK_NQ/viewform",
   formNameEntry: "entry.1574461525",
   // Ứng dụng web Apps Script trả về những thông tin con cháu góp đã được duyệt. Để trống thì không tải.
-  gopUrl: "https://script.google.com/macros/s/AKfycbyPcs-dnW1NJhZIgGKledlIMHsfxzLxRX79B3ScOMrvm3DNSsYs4-iStdEp6vPt9-TC/exec",
+  gopUrl: "https://script.google.com/macros/s/AKfycbzPgIomYCybWD3vyfIV7MgGw6bl43w-n5n8OS97flt3lGeredw1RcZAvD5wB2TYIvVN/exec",
 };
 
 const PEOPLE = {
