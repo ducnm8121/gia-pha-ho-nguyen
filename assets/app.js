@@ -137,8 +137,21 @@
       ...notes.map(note => el("p", {class:"house-note"}, note)),
       !children.length ? el("p", {class:"house-note muted"}, "Chưa có thông tin về các con trong gia phả.") : null,
       el("p", {class:"house-help"}, "Chạm vào tên để xem hồ sơ."),
+      formButton("Gia đình " + p.name, "Bổ sung thông tin gia đình này"),
       el("button", {type:"button", class:"house-return", onclick:()=>dialog.close()}, "Về sơ đồ dòng họ")
     ], true);
+  }
+
+  // Đường dẫn biểu mẫu góp thông tin, điền sẵn tên người (nếu đã cấu hình trong data.js).
+  function formUrl(name) {
+    if (!SITE.formUrl) return "";
+    return name && SITE.formNameEntry
+      ? `${SITE.formUrl}?usp=pp_url&${SITE.formNameEntry}=${encodeURIComponent(name)}`
+      : SITE.formUrl;
+  }
+  function formButton(name, text) {
+    const href = formUrl(name);
+    return href ? el("a", { class: "btn-form", href, target: "_blank", rel: "noopener" }, text) : null;
   }
 
   function linkTo(id, text) {
@@ -196,6 +209,7 @@
     if (rel.length) parts.push(section("Gia đình", rel));
 
     if (p.sources) parts.push(el("p", { class: "d-source" }, "Nguồn: ", p.sources));
+    parts.push(formButton(p.name, "Báo sửa, bổ sung thông tin về " + (p.unknownName ? "người này" : p.name)));
 
     show(parts);
   }
@@ -211,6 +225,7 @@
       s.note ? el("p", { class: "d-summary" }, s.note) : null,
       section("Gia đình", el("p", {}, el("strong", {}, `${label}: `), linkTo(mainId))),
       main.sources ? el("p", { class: "d-source" }, "Nguồn: ", main.sources) : null,
+      formButton(s.name, "Báo sửa, bổ sung thông tin về " + s.name),
     ]);
   }
 
@@ -330,6 +345,10 @@
   renderTree();
   renderDeathDays();
   $("#updated").textContent = SITE.updated;
+  if (SITE.formUrl) {
+    $("#form-link").href = formUrl("");
+    $("#form-cta").hidden = false;
+  }
   frame(viewport.clientWidth < 760 ? "nam" : "");
   new ResizeObserver(() => frame(branch.value)).observe(viewport);
   document.fonts.ready.then(() => frame(branch.value));

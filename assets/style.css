@@ -333,6 +333,12 @@ button.back-house { margin:0 36px 16px 0; font-size:15px; }
 .contribute { max-width: 820px; text-align: center; }
 .contribute h2 { color: var(--red); }
 .contribute p { color: var(--muted); }
+.contribute .btn { color: #fff; text-decoration: none; }
+.form-note { font-size: .9rem; }
+a.btn-form {
+  display: block; margin-top: 1.2rem; padding: 11px; border-radius: 10px; text-align: center;
+  border: 1px solid var(--red); color: var(--red); font: 600 15px/1.4 system-ui,sans-serif; text-decoration: none;
+}
 
 /* ---------- Footer ---------- */
 .site-footer {

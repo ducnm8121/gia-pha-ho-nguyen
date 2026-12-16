@@ -12,6 +12,10 @@ const SITE = {
   subtitle: "Quang Lộc · Can Lộc · Hà Tĩnh",
   updated: "15/12/2026",
   rootId: "than-sinh",
+  // Biểu mẫu Google Form để con cháu góp thông tin. Để trống thì không hiện nút.
+  // formUrl: đường dẫn .../viewform ; formNameEntry: mã ô "Thông tin về ai", dạng "entry.123456789".
+  formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScSlfQ3PtGQBgLtaRJtf_P4m0f4IZ_qRam3AUAYhWFv2xK_NQ/viewform",
+  formNameEntry: "entry.1574461525",
 };
 
 const PEOPLE = {
